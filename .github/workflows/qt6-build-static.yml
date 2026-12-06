@@ -1,0 +1,117 @@
+name: build_qt6_msvc2022_32_static
+
+on: workflow_dispatch
+#on: [push, pull_request]
+
+env:
+  QT_VERSION: 6.8.4
+  QT_VERSION2: '6.8'
+  FILE_NAME: static-Release_msvc2022_32
+
+jobs:
+  windows_msvc_static_release:
+    runs-on: windows-2022
+
+    steps:
+    # 检出本仓库
+    - name: Checkout repository
+      uses: actions/checkout@v6
+
+    # 安装python
+    - name: Setup Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+        architecture: 'x64'
+
+    # 安装msvc(32位工具链)
+    - name: Add MSBuild to PATH
+      uses: microsoft/setup-msbuild@v3
+      with:
+        msbuild-architecture: x86
+
+    # 安装vsdevenv
+    # - name: Setup vsdevenv
+    #  uses: seanmiddleditch/gha-setup-vsdevenv@master
+    
+    - name: Setup MSVC Dev Environment
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x86
+
+    - name: Check ninja
+      run: |
+        ninja --version
+
+    - name: Download Qt6
+      run: |
+        # 创建文件夹
+        cd ..  #Directory: D:\a\qt-build
+        mkdir -p Qt
+
+        # 创建文件夹
+        cd Qt   #Directory: D:\a\qt-build\Qt
+        mkdir -p ${{env.QT_VERSION}}
+        mkdir -p ${{env.QT_VERSION}}-static
+        ls # 查看文件夹内容
+
+        # 下载qt6, 源码目录为 D:\a\qt-build\Qt\${{env.QT_VERSION}}
+        curl -L -o qt-everywhere-src.zip https://download.qt.io/archive/qt/${{env.QT_VERSION2}}/${{env.QT_VERSION}}/single/qt-everywhere-opensource-src-${{env.QT_VERSION}}.zip
+        unzip -q qt-everywhere-src.zip -d ./${{env.QT_VERSION}}
+
+    # 应用 qt6windows7 的 Win7/8/8.1 回移植补丁（标签与 Qt 版本一一对应）
+    # qtbase 是必需项；qtmultimedia 用于 FFmpeg/WASAPI 在 Win7 上可用
+    # 本构建跳过 qtwebengine（补丁集里只覆盖 Qt PDF），因此不复制该目录
+    - name: Apply Windows 7 backport
+      shell: bash
+      run: |
+        cd ..  #Directory: D:\a\qt-build
+        mkdir -p Qt/qt6windows7
+        curl -L -o Qt/qt6windows7.tar.gz https://github.com/crystalidea/qt6windows7/archive/refs/tags/v${{env.QT_VERSION}}.tar.gz
+        tar -xzf Qt/qt6windows7.tar.gz --strip-components=1 -C Qt/qt6windows7
+
+        SRC_QT=Qt/${QT_VERSION}/qt-everywhere-src-${QT_VERSION}
+        cp -rf Qt/qt6windows7/qtbase/. "$SRC_QT/qtbase/"
+        cp -rf Qt/qt6windows7/qtmultimedia/. "$SRC_QT/qtmultimedia/"
+
+    # -static：Qt 库静态链接；不加 -static-runtime，MSVC 运行库保持动态(/MD)
+    - name: Build Qt6
+      shell: cmd
+      run: |
+        cd ..  #Directory: D:\a\qt-build
+        SET QT_VERSION=${{env.QT_VERSION}}
+        SET MSVC_VERSION=msvc2022_32
+        SET QT_PATH=D:\a\qt-build\Qt
+        
+        SET SRC_QT=%QT_PATH%\%QT_VERSION%\qt-everywhere-src-%QT_VERSION%
+        SET INSTALL_DIR=%QT_PATH%\%QT_VERSION%-static\%MSVC_VERSION%
+        SET BUILD_DIR=%QT_PATH%\%QT_VERSION%\build-%MSVC_VERSION%-static
+
+        mkdir "%BUILD_DIR%" && cd /d "%BUILD_DIR%"
+
+        call "%SRC_QT%\configure.bat" -static -release -prefix %INSTALL_DIR% -nomake examples -nomake tests -skip qtwebengine -no-feature-sql-psql -opensource -confirm-license -qt-libpng -qt-libjpeg -qt-zlib -qt-pcre -qt-freetype -qt-harfbuzz -qt-webp -qt-tiff -schannel -opengl desktop -platform win32-msvc
+
+        cmake --build . --parallel
+        ninja install
+        echo [paths]>>%INSTALL_DIR%\bin\qt.conf
+        echo Prefix = ..>>%INSTALL_DIR%\bin\qt.conf
+
+    # 打包
+    - name: Package binaries
+      run: |
+        #ls     #Directory: D:\a\buildQt\buildQt(即仓库目录)
+        7z a Qt_${{env.QT_VERSION}}-${{env.FILE_NAME}}.7z ../Qt/${{env.QT_VERSION}}-static -mx=9
+
+    # 上传
+    - uses: actions/upload-artifact@v7
+      with:
+        name: Qt_${{env.QT_VERSION}}-${{env.FILE_NAME}}
+        path: Qt_${{env.QT_VERSION}}-${{env.FILE_NAME}}.7z
+
+    # 发布
+    - name: TempRelease
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: temp_Qt_${{env.QT_VERSION}}-${{env.FILE_NAME}}
+        release_name: TempRelease_Qt_${{env.QT_VERSION}}-${{env.FILE_NAME}}
+        files: Qt_${{env.QT_VERSION}}-${{env.FILE_NAME}}.7z
