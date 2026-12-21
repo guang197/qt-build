@@ -45,7 +45,7 @@ jobs:
       shell: bash
       run: |
         curl -L -o jom.zip http://download.qt.io/official_releases/jom/jom.zip
-        unzip -q jom.zip -d ./jom
+        7z x jom.zip -ojom -y
 
     - name: Download Qt5  # [Qt5] 原 Download Qt6
       shell: pwsh
