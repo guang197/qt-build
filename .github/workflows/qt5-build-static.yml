@@ -45,6 +45,12 @@ jobs:
       run: |
         ninja --version
 
+    - name: Install jom
+      shell: pwsh
+      run: |
+        choco install jom --yes --no-progress
+        jom -v
+
     - name: Download Qt5  # [Qt5] 原 Download Qt6
       shell: pwsh
       run: |
@@ -84,9 +90,8 @@ jobs:
         REM [Qt5] -no-feature-sql-psql -> -no-sql-psql; other configure options unchanged
         call "%SRC_QT%\configure.bat" -static -release -prefix %INSTALL_DIR% -nomake examples -nomake tests -skip qtwebengine -no-sql-psql -opensource -confirm-license -qt-libpng -qt-libjpeg -qt-zlib -qt-pcre -qt-freetype -qt-harfbuzz -qt-webp -qt-tiff -schannel -opengl desktop -platform win32-msvc
 
-        REM [Qt5] Qt5 configure generates nmake Makefiles, not build.ninja; next two lines kept as-is per request, see confirmation point 1
-        cmake --build . --parallel
-        ninja install
+        jom
+        jom install
         echo [paths]>>%INSTALL_DIR%\bin\qt.conf
         echo Prefix = ..>>%INSTALL_DIR%\bin\qt.conf
 
