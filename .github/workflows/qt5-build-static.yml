@@ -41,12 +41,6 @@ jobs:
         arch: x86
         # [Qt5] 若需严格使用 MSVC 2019 (v142)，可在此加 toolset: '14.29'，见确认点 2
 
-    - name: Install jom
-      shell: bash
-      run: |
-        curl -L -o jom.zip http://download.qt.io/official_releases/jom/jom.zip
-        7z x jom.zip -ojom -y
-
     - name: Download Qt5  # [Qt5] 原 Download Qt6
       shell: pwsh
       run: |
@@ -80,15 +74,14 @@ jobs:
         SET SRC_QT=%QT_PATH%\%QT_VERSION%\qt-everywhere-src-%QT_VERSION%
         SET INSTALL_DIR=%QT_PATH%\%QT_VERSION%-static\%MSVC_VERSION%
         SET BUILD_DIR=%QT_PATH%\%QT_VERSION%\build-%MSVC_VERSION%-static
-        SET PATH=%GITHUB_WORKSPACE%\jom;%PATH%
 
         mkdir "%BUILD_DIR%" && cd /d "%BUILD_DIR%"
 
         REM [Qt5] -no-feature-sql-psql -> -no-sql-psql; other configure options unchanged
         call "%SRC_QT%\configure.bat" -static -release -prefix %INSTALL_DIR% -nomake examples -nomake tests -skip qtwebengine -no-sql-psql -opensource -confirm-license -qt-libpng -qt-libjpeg -qt-zlib -qt-pcre -qt-freetype -qt-harfbuzz -qt-webp -qt-tiff -schannel -opengl desktop -platform win32-msvc
 
-        jom
-        jom install
+        nmake
+        nmake install
         echo [paths]>>%INSTALL_DIR%\bin\qt.conf
         echo Prefix = ..>>%INSTALL_DIR%\bin\qt.conf
 
