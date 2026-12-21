@@ -41,15 +41,11 @@ jobs:
         arch: x86
         # [Qt5] 若需严格使用 MSVC 2019 (v142)，可在此加 toolset: '14.29'，见确认点 2
 
-    - name: Check ninja
-      run: |
-        ninja --version
-
     - name: Install jom
-      shell: pwsh
+      shell: bash
       run: |
-        choco install jom --yes --no-progress
-        jom -v
+        curl -L -o jom.zip http://download.qt.io/official_releases/jom/jom.zip
+        unzip -q jom.zip -d ./jom
 
     - name: Download Qt5  # [Qt5] 原 Download Qt6
       shell: pwsh
@@ -84,6 +80,7 @@ jobs:
         SET SRC_QT=%QT_PATH%\%QT_VERSION%\qt-everywhere-src-%QT_VERSION%
         SET INSTALL_DIR=%QT_PATH%\%QT_VERSION%-static\%MSVC_VERSION%
         SET BUILD_DIR=%QT_PATH%\%QT_VERSION%\build-%MSVC_VERSION%-static
+        SET PATH=%GITHUB_WORKSPACE%\jom;%PATH%
 
         mkdir "%BUILD_DIR%" && cd /d "%BUILD_DIR%"
 
