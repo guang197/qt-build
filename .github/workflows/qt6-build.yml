@@ -58,7 +58,7 @@ jobs:
 
         # 下载qt6, 源码目录为 D:\a\qt-build\Qt\${{env.QT_VERSION}}
         curl -L -o qt-everywhere-src.zip https://download.qt.io/archive/qt/${{env.QT_VERSION2}}/${{env.QT_VERSION}}/single/qt-everywhere-opensource-src-${{env.QT_VERSION}}.zip
-        Expand-Archive -LiteralPath qt-everywhere-src.zip -DestinationPath ./${{env.QT_VERSION}} -Force
+        7z x qt-everywhere-src.zip -o${{env.QT_VERSION}} -y
 
     # 应用 qt6windows7 的 Win7/8/8.1 回移植补丁（标签与 Qt 版本一一对应）
     # qtbase 是必需项；qtmultimedia 用于 FFmpeg/WASAPI 在 Win7 上可用
