@@ -61,7 +61,7 @@ jobs:
         # [Qt5] URL 展开为 archive/qt/5.15/5.15.2/single/qt-everywhere-opensource-src-5.15.2.zip
         # 下载qt5, 源码目录为 D:\a\qt-build\Qt\${{env.QT_VERSION}}
         curl -L -o qt-everywhere-src.zip https://download.qt.io/archive/qt/${{env.QT_VERSION2}}/${{env.QT_VERSION}}/single/qt-everywhere-src-${{env.QT_VERSION}}.zip
-        Expand-Archive -LiteralPath qt-everywhere-src.zip -DestinationPath ./${{env.QT_VERSION}} -Force
+        7z x qt-everywhere-src.zip -o${{env.QT_VERSION}} -y
 
     # [Qt5] 已删除 Qt6 专用的 "Apply Windows 7 backport" 整个步骤（qt6windows7 补丁不适用于 Qt5）
 
